@@ -38,15 +38,11 @@ impl CelValidator {
         let header_json = serde_json::to_value(header)
             .map_err(|e| CelValidationError::ConversionError(e.to_string()))?;
         let header_value = json_to_cel_value(&header_json);
-        context
-            .add_variable("header", header_value)
-            .map_err(|e| CelValidationError::ExecutionError(e.to_string()))?;
+        add_variable(&mut context, "header", header_value);
 
         // Convert claims to CEL Value
         let claims_value = json_to_cel_value(claims);
-        context
-            .add_variable("claims", claims_value)
-            .map_err(|e| CelValidationError::ExecutionError(e.to_string()))?;
+        add_variable(&mut context, "claims", claims_value);
 
         // Execute the CEL program
         let result = program
@@ -88,6 +84,13 @@ impl FromStr for CelValidator {
             expression: expression.to_string(),
         })
     }
+}
+
+/// Helper function for adding a name value pair to a Context in a way that provides
+/// some type safety assertions
+fn add_variable(context: &mut Context, name: &'static str, value: Value) {
+    // no need to handle the success or error cases of the Result since it returns Result<(), !>
+    let _: Result<(), !> = context.add_variable(name, value);
 }
 
 /// Convert a serde_json::Value to a CEL Value
